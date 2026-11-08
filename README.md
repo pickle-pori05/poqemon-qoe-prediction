@@ -14,7 +14,7 @@ The target is the **MOS** (Mean Opinion Score), a rating from 1 (bad) to 5 (exce
 The data comes from the PoQeMoN QoE dataset by L. Amour, S. Souihi and A. Mellouk:
 <https://github.com/Lamyne/Poqemon-QoE-Dataset>
 
-`pokemon.csv` is included in this repository (copied from the original dataset, with credit to the authors). You can also download it from the original repository above and put it in the same folder as the notebooks.
+`data/pokemon.csv` is included in this repository (copied from the original dataset, with credit to the authors).
 
 The file has 1543 video sessions, 181 users and 23 columns. It has no missing values.
 
@@ -30,22 +30,25 @@ cd poqemon-qoe-prediction
 pip install -r requirements.txt
 ```
 
-**Google Colab:** nothing to install. Upload the notebook with *File → Upload notebook*. When the first cell asks for it, upload `pokemon.csv`.
+`requirements.txt` includes `mord`, the library used for ordinal regression in notebook 04.
+
+**Google Colab:** upload a notebook with *File → Upload notebook*. When the first cell asks for it, upload the data file (`pokemon.csv` for notebook 01, `pokemon_clean.csv` for notebooks 03 and 04). Notebook 04 installs `mord` by itself. In Colab, all files are saved next to the notebook, so download the results before closing the session.
 
 ---
 
 ## 3. Run the analysis
 
-Run the notebooks **in this order**, each one from top to bottom (*Run All*):
+Open the `notebooks/` folder and run the notebooks **in this order**, each one from top to bottom (*Run All*):
 
-| Notebook | What it does | Output |
-|---|---|---|
-| `01_data_cleaning.ipynb` | Removes errors and duplicates, applies a log to buffering time, groups rare phone models, defines the feature groups | `pokemon_clean.csv` |
-| `03_models.ipynb` | Shows why a single 80/20 split is unstable, then compares the models with **nested cross-validation by user** (5 outer folds, grid search inside each fold), with RMSE, MAE, QWK, macro F1, accuracy and the confusion matrix. Also runs the leakage experiment and computes feature importance (about 20 minutes; the random forest grid search is the slowest part) | `results_*.csv`, `fig_*.png` |
+| Notebook | What it does | Output | Time |
+|---|---|---|---|
+| `01_data_cleaning.ipynb` | Removes errors and duplicates, applies a log to buffering time, groups rare phone models, defines the feature groups | `data/pokemon_clean.csv` | a few seconds |
+| `03_models.ipynb` | Shows why a single 80/20 split is unstable, then compares 5 regression models with **nested cross-validation by user** (5 outer folds, grid search inside each fold), with RMSE, MAE, QWK, macro F1, accuracy and the confusion matrix. Also runs the leakage experiment and computes feature importance | `results/results_*.csv`, `figures/fig_*.png` | about 5–20 minutes |
+| `04_ordinal_models.ipynb` | Tries 3 ideas to fix the "never predicts 5" problem with the **same nested cross-validation**: learned rounding thresholds, classifiers with class weights, and ordinal regression. Also tests whether the models can rank neighbouring scores (AUC) | `results/results_04_*.csv`, `figures/fig_04_*.png` | about 3–5 minutes |
+
+No manual changes are needed between notebooks. Run `01` first: notebooks `03` and `04` read `data/pokemon_clean.csv`.
 
 A first version of the model notebook (`02_models.ipynb`, one 80/20 split) was replaced by `03_models.ipynb`. It is still available in the Git history.
-
-No manual changes are needed between notebooks. Run `01` first: notebook `03` reads `pokemon_clean.csv`.
 
 ---
 
@@ -54,16 +57,17 @@ No manual changes are needed between notebooks. Run `01` first: notebook `03` re
 | Step | Status |
 |---|---|
 | Data exploration (Google Sheets) and cleaning (`01`) | ✅ Done |
-| First model comparison with a single test split (old `02`, replaced) | ✅ Done |
-| Nested cross-validation + new metrics (`03`) | ✅ Done |
-| Final model set: baseline, linear regression, random forest, ordinal regression | 🔄 Ordinal regression to do |
-| Report and slides | ⬜ To do |
+| Regression models with nested cross-validation and new metrics (`03`) | ✅ Done |
+| Models for ordered scores: thresholds, class weights, ordinal regression (`04`) | ✅ Done |
+| Report and slides | 🔄 In progress |
 
-**Main findings so far**
+**Main findings**
 - Buffering time and frame rate are the most useful features.
-- Using the QoF columns lowers the error a lot, which confirms the data leakage.
-- With the same random forest, 10 different 80/20 splits give a test MAE from 0.493 to 0.556: the score depends on which 37 users are in the test set. With nested cross-validation, MAE is 0.525 ± 0.03.
-- The regression models never predict a 5 (highest prediction 4.29): they are pulled towards the average. RMSE and MAE hide this, so we add QWK, macro F1 and the confusion matrix.
+- Using the QoF columns lowers the error a lot (random forest MAE 0.525 → 0.274), which confirms the data leakage.
+- With the same random forest, 10 different 80/20 splits give a test MAE from 0.493 to 0.556: the score depends on which 37 users are in the test set. With nested cross-validation, random forest and gradient boosting reach MAE ≈ 0.525 (baseline 0.810).
+- The regression models almost never predict a 5: they are pulled towards the average. RMSE and MAE hide this, so we also use QWK, macro F1 and the confusion matrix.
+- Learned thresholds give the best QWK (random forest, 0.709) but still almost no 5s. Classifiers with class weights find about half of the 5s, but get many 4s wrong. Ordinal regression behaves like linear regression.
+- The models separate low scores well (AUC 1 vs 2: 0.84) but **cannot separate 4 from 5** (AUC ≈ 0.55): sessions rated 4 and 5 have almost the same technical quality. The difference depends on the user, not on the measured data.
 
 ---
 
@@ -71,10 +75,10 @@ No manual changes are needed between notebooks. Run `01` first: notebook `03` re
 
 | Document | Content |
 |---|---|
-| [Data exploration and progress (Google Sheets)](https://docs.google.com/spreadsheets/d/1q4nieVw0c8ZD5oobeMiUqzs70FPiD3DUAjaICpfXA_w/edit?gid=0#gid=0) | Tasks, weights, person in charge and status of each part of the project. |
+| [Progress tracker (Google Sheets)](https://docs.google.com/spreadsheets/d/1q4nieVw0c8ZD5oobeMiUqzs70FPiD3DUAjaICpfXA_w/edit?gid=0#gid=0) | Tasks, weights, person in charge and status of each part of the project. |
 | [Project notes (Google Docs)](https://docs.google.com/document/d/1WUGj584riyOK9JaXnVaJtsPZxpYET7iWq5yvSRIluvg/edit?tab=t.0) | Requirements, task split, decisions. |
 
-The exploration in Google Sheets helped us understand the data. The cleaning and all model results come from the notebooks.
+These documents are only for organising our work. All results come from the notebooks.
 
 ---
 
@@ -82,23 +86,23 @@ The exploration in Google Sheets helped us understand the data. The cleaning and
 
 | Choice | Reason |
 |---|---|
-| The QoF columns (`QoF_begin`, `QoF_shift`, `QoF_audio`, `QoF_video`) are **not** used in the main experiment | They are the user's own ratings, given at the same time as MOS. They would not be available in a real prediction situation (data leakage). |
+| The QoF columns (`QoF_begin`, `QoF_shift`, `QoF_audio`, `QoF_video`) are **not** used in the main experiments | They are the user's own ratings, given at the same time as MOS. They would not be available in a real prediction situation (data leakage). |
 | The data is split **by user** | Each user has about 8.5 sessions. Testing on new users gives an honest score. |
 | Network type, operator and phone model are **one-hot encoded** | These codes are categories, not quantities. |
-| A **baseline** that always predicts the average MOS | Half of the scores are 4, so every model must beat this simple guess. |
+| A **baseline** that always predicts the average (03) or the most frequent score (04) | Half of the scores are 4, so every model must beat this simple guess. |
 | **Nested cross-validation** by user instead of one test split | With only 37 test users, the score depended on who was in the test set. Nested CV tests every user once and gives a mean ± standard deviation. |
-| **QWK, macro F1 and confusion matrix** in addition to RMSE and MAE | MOS is an ordered score. RMSE and MAE hide that the model never predicts 5. |
-| Final models: linear regression, random forest, **ordinal regression** | Simple model, non-linear model, and a model made for ordered scores. Random forest and gradient boosting gave the same results, so we kept the simpler one. |
+| **QWK, macro F1, recall per score and confusion matrix** in addition to RMSE and MAE | MOS is an ordered and unbalanced score. RMSE and MAE hide that the models almost never predict 5. |
+| Models in 03: linear (Ridge), decision tree, random forest, gradient boosting; in 04: learned thresholds, class weights, **ordinal regression** | From simple to complex models (03), then models designed for ordered and unbalanced scores (04). |
 
 ---
 
 ## 7. Reproducibility
 
 - Random seed: **42** everywhere (`RANDOM_SEED` in each notebook).
-- Data split: `GroupShuffleSplit` by `user_id`, 20% of users in the test set (seed 42) → 1183 training sessions (144 users), 358 test sessions (37 users).
-- Cross-validation: `GroupKFold` with 5 folds by `user_id`; grid search chooses the settings with the lowest RMSE.
-- Software versions used: see `requirements.txt`.
-- Tested with Python 3.13 (Anaconda): pandas 2.3, numpy 2.3, matplotlib 3.10, scikit-learn 1.7.
+- Outer folds: `StratifiedGroupKFold` (5 folds, by `user_id`, shuffled with seed 42). Notebooks 03 and 04 use the **same users in the same folds**.
+- Inner folds: `GroupKFold` (5 folds, by `user_id`). The grid search chooses the settings with the lowest RMSE (03) or the best QWK (04).
+- Single-split experiment (03): `GroupShuffleSplit`, 20% of users in the test set, seeds 0 to 9.
+- Software versions: see `requirements.txt`. Tested with Python 3.13 (Anaconda): pandas 2.3, numpy 2.3, matplotlib 3.10, scikit-learn 1.7.
 
 ---
 
@@ -108,12 +112,15 @@ The exploration in Google Sheets helped us understand the data. The cleaning and
 .
 ├── README.md
 ├── requirements.txt
-├── .gitignore                 ← pokemon_clean.csv is not uploaded (notebook 01 recreates it)
-├── pokemon.csv                ← original data
-├── 01_data_cleaning.ipynb
-├── 03_models.ipynb
-├── fig_*.png                  ← figures made by notebook 03
-└── results_*.csv              ← result tables made by notebook 03
+├── .gitignore                 ← data/pokemon_clean.csv is not uploaded (notebook 01 recreates it)
+├── data/
+│   └── pokemon.csv            ← original data
+├── notebooks/
+│   ├── 01_data_cleaning.ipynb
+│   ├── 03_models.ipynb
+│   └── 04_ordinal_models.ipynb
+├── results/                   ← result tables (.csv) made by notebooks 03 and 04
+└── figures/                   ← figures (.png) made by notebooks 03 and 04
 ```
 
 ---
@@ -132,3 +139,4 @@ We checked the output by running every notebook from start to end, by comparing 
 - L. Amour, S. Souihi, S. Hoceini, A. Mellouk. *Building a Large Dataset for Model-based QoE Prediction in the Mobile Environment.* ACM MSWiM 2015, pp. 313–317.
 - PoQeMoN QoE dataset: <https://github.com/Lamyne/Poqemon-QoE-Dataset>
 - F. Pedregosa et al. *Scikit-learn: Machine Learning in Python.* JMLR 12, 2011.
+- mord: ordinal regression in Python. <https://github.com/fabianp/mord>
