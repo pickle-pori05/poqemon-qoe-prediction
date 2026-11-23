@@ -59,7 +59,7 @@ A first version of the model notebook (`02_models.ipynb`, one 80/20 split) was r
 | Data exploration (Google Sheets) and cleaning (`01`) | ✅ Done |
 | Regression models with nested cross-validation and new metrics (`03`) | ✅ Done |
 | Models for ordered scores: thresholds, class weights, ordinal regression (`04`) | ✅ Done |
-| Report and slides | 🔄 In progress |
+| Report and slides | ✅ Done |
 
 **Main findings**
 - Buffering time and frame rate are the most useful features.
@@ -76,7 +76,8 @@ A first version of the model notebook (`02_models.ipynb`, one 80/20 split) was r
 | Document | Content |
 |---|---|
 | [Progress tracker (Google Sheets)](https://docs.google.com/spreadsheets/d/1q4nieVw0c8ZD5oobeMiUqzs70FPiD3DUAjaICpfXA_w/edit?gid=0#gid=0) | Tasks, weights, person in charge and status of each part of the project. |
-| [Project notes (Google Docs)](https://docs.google.com/document/d/1WUGj584riyOK9JaXnVaJtsPZxpYET7iWq5yvSRIluvg/edit?tab=t.0) | Requirements, task split, decisions. |
+| [Project notes (Google Docs)](https://docs.google.com/document/d/1WUGj584riyOK9JaXnVaJtsPZxpYET7iWq5yvSRIluvg/edit?tab=t.0) | Report. |
+| [Presentation](https://docs.google.com/presentation/d/1SdB1WjK-YJWZjORAQnkepoQsCxMKMtwjrjTBlK-va4g/edit?slide=id.p1#slide=id.p1) | Slides. |
 
 These documents are only for organising our work. All results come from the notebooks.
 
