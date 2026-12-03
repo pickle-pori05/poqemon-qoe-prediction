@@ -1,6 +1,6 @@
 # QoE prediction on the PoQeMoN dataset
 
-Course project for **Data Learning: From Theory to Practice** (Télécom SudParis, 2026).
+Course project for **Data Science: From Theory to Practice** (Télécom SudParis, 2026).
 
 **Authors:** Misato Kanayama, Yasmin Reis
 
